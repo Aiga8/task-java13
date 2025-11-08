@@ -1,131 +1,68 @@
 package ru.netology.manager;
 
-import org.junit.jupiter.api.Test;
 import ru.netology.domain.Movie;
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.BeforeEach;
+import ru.netology.repository.MovieRepository;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
 public class MovieManagerTest {
-    MovieManager manager;
-    Movie first;
-    Movie second;
-    Movie third;
-    Movie fourth;
-    Movie fifth;
-    Movie sixth;
-    Movie seventh;
-    Movie eighth;
-    Movie ninth;
-    Movie tenth;
-    Movie eleventh;
-    Movie twelfth;
 
-    @BeforeEach
-    public void setUp() {
-        manager = new MovieManager();
-        first = new Movie();
-        second = new Movie();
-        third = new Movie();
-        manager.add(first);
-        manager.add(second);
-        manager.add(third);
-    }
+    @Mock
+    private MovieRepository repository;
+
+    @InjectMocks
+    private MovieManager manager;
 
     @Test
-    void shouldAddMovie() {
-        manager.add(fourth);
-        int expected = 4;
-        int actual = manager.getLastMovies().length;
+    void shouldCallRepositorySave() {
+        // Подготавливаем тестовые данные
+        Movie movie = new Movie();
 
-        assertEquals(expected, actual);
-    }
-    
-    @Test
-    void shouldReturnLastLimitMoviesWhenMoreThanLimit() {
-        MovieManager managerWithLimit = new MovieManager(5);
-        first = new Movie();
-        second = new Movie();
-        third = new Movie();
-        fourth = new Movie();
-        fifth = new Movie();
-        sixth = new Movie();
-        seventh = new Movie();
+        // Действие: вызываем метод менеджера
+        manager.add(movie);
 
-        managerWithLimit.add(first);
-        managerWithLimit.add(second);
-        managerWithLimit.add(third);
-        managerWithLimit.add(fourth);
-        managerWithLimit.add(fifth);
-        managerWithLimit.add(sixth);
-        managerWithLimit.add(seventh);
-
-        int expected = 5;
-        int actual = managerWithLimit.getLastMovies().length;
-
-        assertEquals(expected, actual);
-    }
-
-    @Test
-    void shouldReturnAllMoviesWhenLessThanLimit() {
-        fourth = new Movie();
-        fifth = new Movie();
-        sixth = new Movie();
-        seventh = new Movie();
-       
-        manager.add(fourth);
-        manager.add(fifth);
-        manager.add(sixth);
-        manager.add(seventh);
-
-        int expected = 7;
-        int actual = manager.getLastMovies().length;
-
-        assertEquals(expected, actual);
-    }
-
-    @Test
-    void shouldReturnEmptyArrayWhenNoMovies() {
-        MovieManager emptyManager = new MovieManager();
-
-        int expected = 0;
-        int actual = emptyManager.getLastMovies().length;
-
-        assertEquals(expected, actual);
+        // Проверка: метод save() у репозитория был вызван ровно один раз с тем же объектом
+        verify(repository).save(movie);
     }
 
     @Test
     void shouldReturnMoviesInReverseOrder() {
-        Movie[] expected = {third, second, first};
-        Movie[] actual = manager.getLastMovies();
-    
+        Movie movie1 = new Movie();
+        Movie movie2 = new Movie();
+        Movie movie3 = new Movie();
+
+        Movie[] returnedByRepository = { movie1, movie2, movie3 };
+        Movie[] expected = { movie3, movie2, movie1 };
+
+        // Настраиваем мок: если вызовут repository.findAll(),
+        // он должен вернуть массив returnedByRepository
+        when(repository.findAll()).thenReturn(returnedByRepository);
+
+        // Действие: вызываем метод менеджера
+        Movie[] actual = manager.getAll();
+
+        // Проверяем, что результат — перевёрнутый массив
         assertArrayEquals(expected, actual);
+
+        // Дополнительно проверяем, что менеджер действительно обратился к репозиторию
+        verify(repository).findAll();
     }
 
     @Test
-    void shouldUseDefaultLimitWhenCreatedWithoutParam() {
-        fourth = new Movie();
-        fifth = new Movie();
-        sixth = new Movie();
-        seventh = new Movie();
-        eighth = new Movie();
-        ninth = new Movie();
-        tenth = new Movie();
-        eleventh = new Movie();
-        twelfth = new Movie();
+    void shouldCallRemoveById() {
+        int id = 1;
 
-        manager.add(fourth);
-        manager.add(fifth);
-        manager.add(sixth);
-        manager.add(seventh);
-        manager.add(eighth);
-        manager.add(ninth);
-        manager.add(tenth);
-        manager.add(eleventh);
-        manager.add(twelfth);
+        manager.removeById(id);
 
-        int expected = 10;
-        int actual = manager.getLastMovies().length;
-
-        assertEquals(expected, actual);
+        verify(repository).removeById(id);
     }    
 }
